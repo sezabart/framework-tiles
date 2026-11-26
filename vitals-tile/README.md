@@ -61,7 +61,7 @@ so USB renumbering, unplug/replug and board resets are handled.
 
 ```bash
 ./run.sh --list   # every serial port, * marks the configured tile
-./run.sh --id     # DF6160D2632A2926 adafruit_feather_rp2040_usb_host /dev/ttyACM1
+./run.sh --id     # DF63B831234C092D adafruit_qt2040_trinkey /dev/ttyACM1
 ```
 
 ### Configuration
@@ -70,8 +70,8 @@ so USB renumbering, unplug/replug and board resets are handled.
 
 ```json
 {
-  "serial": "DF6160D2632A2926",
-  "board_id": "adafruit_feather_rp2040_usb_host",
+  "serial": "DF63B831234C092D",
+  "board_id": "adafruit_qt2040_trinkey",
   "fps": 2.0
 }
 ```
@@ -84,6 +84,7 @@ override the file; `--config` points at another file.
 | Part | Notes |
 | :--- | :--- |
 | Adafruit Feather RP2040 USB Host | CircuitPython 10.3.2, board ID `adafruit_feather_rp2040_usb_host` |
+| Adafruit QT2040 Trinkey (alt.) | board ID `adafruit_qt2040_trinkey`; STEMMA QT is `board.SCL`/`board.SDA` |
 | 0.96" SSD1306 OLED, 128x64, I2C | Address `0x3C` (0x3D also works) |
 | STEMMA QT / Qwiic cable | Or four jumper wires |
 
@@ -98,6 +99,10 @@ Wiring (the Feather's STEMMA QT connector is the same bus):
 
 The firmware scans for the panel at boot and prints the result on the console.
 If no panel answers it blinks the LED instead of pretending to work.
+
+On a QT2040 Trinkey the STEMMA QT socket is the I2C bus — plug the OLED in with
+a QT cable, flash CircuitPython for `adafruit_qt2040_trinkey`, and the firmware
+finds it on `board.SCL`/`board.SDA` with no wiring.
 
 It also runs on a plain Raspberry Pi Pico (CircuitPython `raspberry_pi_pico`).
 There the firmware tries the sensible I2C pairs in order — `SCL/SDA`,
