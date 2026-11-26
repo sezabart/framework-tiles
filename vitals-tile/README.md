@@ -96,8 +96,21 @@ Wiring (the Feather's STEMMA QT connector is the same bus):
 | `SDA` | `SDA` (GPIO2) |
 | `SCL` | `SCL` (GPIO3) |
 
-The firmware scans the bus at boot and prints the result on the console. If no
-panel answers it blinks the red LED instead of pretending to work.
+The firmware scans for the panel at boot and prints the result on the console.
+If no panel answers it blinks the LED instead of pretending to work.
+
+It also runs on a plain Raspberry Pi Pico (CircuitPython `raspberry_pi_pico`).
+There the firmware tries the sensible I2C pairs in order — `SCL/SDA`,
+`GP1/GP0` (Pico I2C0), `GP3/GP2`, `GP5/GP4` (the Qwiic pair from the
+[expansion card design](../docs/expansion-card-design.md)) — and uses the first
+one with an SSD1306:
+
+| OLED | Pico |
+| :--- | :--- |
+| `GND` | `GND` |
+| `VCC` | `3V3` |
+| `SDA` | `GP0` (or GP2 / GP4) |
+| `SCL` | `GP1` (or GP3 / GP5) |
 
 **Orientation:** this tile mounts the panel rotated 180°, so the firmware's
 SSD1306 init uses `0xA0` + `0xC0`. For an upright module swap those to `0xA1` +

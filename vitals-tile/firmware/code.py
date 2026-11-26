@@ -64,7 +64,14 @@ INIT = bytes(
     )
 )
 
-i2c = busio.I2C(board.SCL, board.SDA, frequency=400_000)
+# I2C candidates, in order of preference. Feathers expose SCL/SDA, Picos
+# GP1/GP0, and the custom card in docs/ puts the Qwiic bus on GP5/GP4.
+BUS_PAIRS = (("SCL", "SDA"), ("GP1", "GP0"), ("GP3", "GP2"), ("GP5", "GP4"))
+
+i2c = None
+ADDR = None
+frame_count = 0
+
 try:
     import digitalio
 
@@ -72,23 +79,45 @@ try:
     led.direction = digitalio.Direction.OUTPUT
 except Exception:
     led = None
-ADDR = None
-frame_count = 0
+
+
+def open_bus(scl_name, sda_name):
+    """Try one pin pair; return (bus, [addresses]) or (None, [])."""
+    scl = getattr(board, scl_name)
+    sda = getattr(board, sda_name)
+    try:
+        bus = busio.I2C(scl, sda, frequency=400_000)
+    except (RuntimeError, ValueError) as exc:
+        print("I2C %s/%s: %s" % (scl_name, sda_name, exc))
+        return None, []
+    try:
+        while not bus.try_lock():
+            pass
+        try:
+            found = bus.scan()
+        finally:
+            bus.unlock()
+    except Exception as exc:
+        print("I2C %s/%s scan failed: %s" % (scl_name, sda_name, exc))
+        bus.deinit()
+        return None, []
+    print("I2C scan %s/%s:" % (scl_name, sda_name), ["0x%02x" % a for a in found])
+    return bus, found
 
 
 def find_display():
-    """Scan the bus for the SSD1306 (0x3C, sometimes 0x3D)."""
-    while not i2c.try_lock():
-        pass
-    try:
-        found = i2c.scan()
-    finally:
-        i2c.unlock()
-    print("I2C scan:", ["0x%02x" % a for a in found])
-    for candidate in (0x3C, 0x3D):
-        if candidate in found:
-            return candidate
-    return None
+    """Find the SSD1306 on whichever I2C pin pair it is wired to."""
+    for scl_name, sda_name in BUS_PAIRS:
+        if not (hasattr(board, scl_name) and hasattr(board, sda_name)):
+            continue
+        bus, found = open_bus(scl_name, sda_name)
+        if bus is None:
+            continue
+        for candidate in (0x3C, 0x3D):
+            if candidate in found:
+                return bus, candidate
+        bus.deinit()
+    return None, None
 
 
 def write(buf):
@@ -129,9 +158,9 @@ def sleep_blink():
 
 
 def run():
-    global ADDR, frame_count
+    global ADDR, i2c, frame_count
 
-    ADDR = find_display()
+    i2c, ADDR = find_display()
     print("SSD1306:", "0x%02x" % ADDR if ADDR else "NOT FOUND")
     if ADDR is None:
         print("Check the OLED wiring (3V, GND, SDA, SCL).")
